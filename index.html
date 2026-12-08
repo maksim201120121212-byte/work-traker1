@@ -15,6 +15,7 @@
   --panel:var(--tg-theme-secondary-bg-color,#e6ebef);
   --line:color-mix(in srgb,var(--text) 14%,transparent);
   --danger:#c8443a;
+  --gold:#c98f0a;
 }
 @media(prefers-color-scheme:dark){:root{
   --bg:var(--tg-theme-bg-color,#10171d);
@@ -24,15 +25,14 @@
   --accent:var(--tg-theme-button-color,#3fb59b);
   --accent-text:var(--tg-theme-button-text-color,#06231c);
   --danger:#ef7a70;
+  --gold:#e8b73c;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
-  min-height:100dvh;display:flex;flex-direction:column}
+  padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-main{flex:1 0 auto}
 .nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .nav h1{font-size:20px;font-weight:650;margin:0}
 .nav button{width:44px;height:44px;border-radius:50%;background:var(--panel);font-size:22px;line-height:1}
@@ -42,10 +42,14 @@ main{flex:1 0 auto}
 .totals small{display:block;color:var(--hint);font-size:13px}
 .totals b{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
 .totals .pay b{color:var(--accent)}
-.rate-row{display:flex;gap:8px;margin-bottom:14px}
-.rate{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--panel);color:var(--hint);font-size:14px;flex:1;text-align:left}
+.payout{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-bottom:10px}
+.payout>*{display:block;text-align:left;padding:10px 12px;border-radius:10px;background:var(--panel)}
+.payout span{display:block;color:var(--hint);font-size:13px}
+.payout b{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+.payout button b{color:var(--danger)}
+.payout div b{color:var(--accent)}
+.rate{display:inline-flex;gap:6px;align-items:center;padding:8px 12px;margin-bottom:14px;border-radius:10px;background:var(--panel);color:var(--hint);font-size:14px}
 .rate b{color:var(--text);font-weight:600}
-.today-btn{padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--hint);font-size:14px}
 .week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .week span{text-align:center;color:var(--hint);font-size:13px;padding-bottom:4px}
 .day{aspect-ratio:1/1.05;border-radius:10px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;min-height:44px}
@@ -56,8 +60,11 @@ main{flex:1 0 auto}
 .day.on i{color:inherit;opacity:.75}
 .day.hi{color:var(--accent-text)}
 .day.today{box-shadow:inset 0 0 0 2px var(--text)}
+.day.wait::before{content:"";position:absolute;left:22%;right:22%;bottom:4px;height:3px;border-radius:2px;background:var(--gold);opacity:.8}
+.day.payday::after{content:attr(data-cur);position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:var(--gold);color:#1b1400;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.countdown{margin:0 0 10px;font-size:14px}
+.countdown::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-right:8px}
 .hint{color:var(--hint);font-size:14px;margin:14px 2px 0}
-.sign{margin:22px 0 0;text-align:center;color:var(--hint);font-size:12px;opacity:.85;flex:0 0 auto}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.open{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;
@@ -78,26 +85,26 @@ main{flex:1 0 auto}
 </style>
 </head>
 <body>
-<main>
-  <div class="nav">
-    <button id="prev" aria-label="Предыдущий месяц">‹</button>
-    <h1 id="title"></h1>
-    <button id="next" aria-label="Следующий месяц">›</button>
-  </div>
-  <div class="totals">
-    <div><small>Дней</small><b id="tDays">0</b></div>
-    <div><small>Часов</small><b id="tHours">0</b></div>
-    <div class="pay"><small>К выплате</small><b id="tPay">0</b></div>
-  </div>
-  <div class="rate-row">
-    <button class="rate" id="rateBtn">Ставка <b id="rateVal"></b> · изменить</button>
-    <button class="today-btn" id="todayBtn" hidden>Сегодня</button>
-  </div>
-  <div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-  <div class="grid" id="grid"></div>
-  <p class="hint">Нажми на день, чтобы записать часы.</p>
-</main>
-<footer class="sign">ХУЙ СОСИ, шутка</footer>
+<div class="nav">
+  <button id="prev" aria-label="Предыдущий месяц">‹</button>
+  <h1 id="title"></h1>
+  <button id="next" aria-label="Следующий месяц">›</button>
+</div>
+<div class="totals">
+  <div><small>Дней</small><b id="tDays">0</b></div>
+  <div><small>Часов</small><b id="tHours">0</b></div>
+  <div class="pay"><small>Заработано</small><b id="tPay">0</b></div>
+</div>
+<div class="payout">
+  <button id="advBtn" aria-label="Изменить аванс"><span>Аванс</span><b id="advVal">0</b></button>
+  <div><span>Остаток к выплате</span><b id="restVal">0</b></div>
+</div>
+<button class="rate" id="rateBtn">Ставка <b id="rateVal"></b> · изменить</button>
+<p class="countdown" id="countdown" hidden></p>
+<div class="week"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+<div class="grid" id="grid"></div>
+<p class="hint">Нажми на день, чтобы записать часы.</p>
+
 <div class="scrim" id="scrim">
   <div class="sheet" role="dialog" aria-modal="true">
     <section id="dayPane">
@@ -110,21 +117,32 @@ main{flex:1 0 auto}
       <p class="err" id="dayErr"></p>
       <div class="actions"><button class="del" id="delBtn">Удалить</button><button class="save" id="saveBtn">Сохранить</button></div>
     </section>
+    <section id="advPane" hidden>
+      <h2 id="advTitle">Аванс</h2>
+      <label for="adv">Сколько получено авансом в этом месяце</label>
+      <input id="adv" type="text" inputmode="decimal" autocomplete="off" placeholder="10000">
+      <p class="err" id="advErr"></p>
+      <div class="actions"><button class="del" id="advDel">Убрать</button><button class="save" id="advSave">Сохранить</button></div>
+    </section>
     <section id="ratePane" hidden>
-      <h2>Ставка</h2>
+      <h2>Настройки</h2>
       <label for="rate">Оплата за час</label>
       <input id="rate" type="text" inputmode="decimal" autocomplete="off" placeholder="500">
       <label for="cur">Валюта</label>
-      <input id="cur" type="text" maxlength="6" placeholder="₽">
+      <input id="cur" type="text" maxlength="4" placeholder="₽">
+      <label for="payday">День зарплаты (число месяца, 1–31)</label>
+      <input id="payday" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="10">
       <p class="err" id="rateErr"></p>
       <div class="actions"><button class="save" id="rateSave">Сохранить</button></div>
     </section>
   </div>
 </div>
+
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 try { tg && tg.ready(); tg && tg.expand(); } catch (e) {}
 const useCloud = !!(tg && tg.initData && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9') && tg.CloudStorage);
+
 const store = {
   get(k) {
     return new Promise(res => {
@@ -139,19 +157,25 @@ const store = {
     });
   }
 };
+
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const $ = id => document.getElementById(id);
 const now = new Date();
 let view = new Date(now.getFullYear(), now.getMonth(), 1);
-let cfg = { rate: 0, cur: '₽' };
+let cfg = { rate: 0, cur: '₽', payday: 0 };
 let data = {};
 let selected = null;
 let loadToken = 0;
+
 const monthKey = d => 'm-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 const num = n => (Math.round(n * 10) / 10).toLocaleString('ru-RU');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, f) => { const a = n % 100, b = n % 10; return a > 10 && a < 20 ? f[2] : b === 1 ? f[0] : b > 1 && b < 5 ? f[1] : f[2]; };
+const money = n => Math.round(n).toLocaleString('ru-RU') + ' ' + cfg.cur;
 const parse = s => parseFloat(String(s).replace(',', '.').replace(/\s/g, ''));
 const buzz = () => { try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
+
 async function loadMonth() {
   const token = ++loadToken;
   let raw = await store.get(monthKey(view));
@@ -159,13 +183,20 @@ async function loadMonth() {
   try { data = raw ? JSON.parse(raw) : {}; } catch (e) { data = {}; }
   render();
 }
+
 function render() {
   $('title').textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
   const y = view.getFullYear(), m = view.getMonth();
   const dim = new Date(y, m + 1, 0).getDate();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const isNow = y === now.getFullYear() && m === now.getMonth();
-  $('todayBtn').hidden = isNow;
+  const t = new Date(), today0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  const clampPay = (yy, mm) => Math.min(cfg.payday, new Date(yy, mm + 1, 0).getDate());
+  let nextPay = null;
+  if (cfg.payday) {
+    nextPay = new Date(t.getFullYear(), t.getMonth(), clampPay(t.getFullYear(), t.getMonth()));
+    if (nextPay < today0) nextPay = new Date(t.getFullYear(), t.getMonth() + 1, clampPay(t.getFullYear(), t.getMonth() + 1));
+  }
   let html = '', days = 0, hours = 0;
   for (let i = 0; i < offset; i++) html += '<span class="day empty"></span>';
   for (let d = 1; d <= dim; d++) {
@@ -180,20 +211,38 @@ function render() {
       inner += '<b>' + num(h) + '</b>';
     }
     if (isNow && d === now.getDate()) cls.push('today');
-    html += '<button class="' + cls.join(' ') + '"' + style + ' data-d="' + d + '" aria-label="' + d + ' ' + MONTHS_GEN[m] + (h ? ', ' + num(h) + ' ч' : '') + '">' + inner + '</button>';
+    let isPay = false;
+    if (cfg.payday) {
+      const cd = new Date(y, m, d);
+      if (d === clampPay(y, m)) { cls.push('payday'); isPay = true; }
+      else if (nextPay && cd > today0 && cd < nextPay) cls.push('wait');
+    }
+    html += '<button class="' + cls.join(' ') + '"' + style + (isPay ? ' data-cur="' + esc(cfg.cur) + '"' : '') + ' data-d="' + d + '" aria-label="' + d + ' ' + MONTHS_GEN[m] + (isPay ? ', день зарплаты' : '') + (h ? ', ' + num(h) + ' ч' : '') + '">' + inner + '</button>';
   }
   $('grid').innerHTML = html;
   $('tDays').textContent = days;
   $('tHours').textContent = num(hours);
-  $('tPay').textContent = Math.round(hours * cfg.rate).toLocaleString('ru-RU') + ' ' + cfg.cur;
-  $('rateVal').textContent = cfg.rate ? num(cfg.rate) + ' ' + cfg.cur + '/ч' : 'не задана';
+  const earned = hours * cfg.rate, adv = data.adv || 0;
+  $('tPay').textContent = money(earned);
+  $('advVal').textContent = adv ? '−' + money(adv) : 'добавить';
+  $('restVal').textContent = money(earned - adv);
+  $('rateVal').textContent = (cfg.rate ? num(cfg.rate) + ' ' + cfg.cur + '/ч' : 'не задана') + (cfg.payday ? ' · зарплата ' + cfg.payday + '-го' : '');
+  const cdEl = $('countdown');
+  if (nextPay) {
+    const left = Math.round((nextPay - today0) / 864e5);
+    cdEl.textContent = left === 0 ? 'Зарплата сегодня' : 'До зарплаты ' + left + ' ' + plural(left, ['день', 'дня', 'дней']) + ' · ' + nextPay.getDate() + ' ' + MONTHS_GEN[nextPay.getMonth()];
+    cdEl.hidden = false;
+  } else cdEl.hidden = true;
 }
+
 function openSheet(pane) {
   $('dayPane').hidden = pane !== 'day';
   $('ratePane').hidden = pane !== 'rate';
+  $('advPane').hidden = pane !== 'adv';
   $('scrim').classList.add('open');
 }
 function closeSheet() { $('scrim').classList.remove('open'); selected = null; }
+
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('[data-d]');
   if (!b) return;
@@ -205,10 +254,12 @@ $('grid').addEventListener('click', e => {
   $('delBtn').hidden = !data[selected];
   openSheet('day');
 });
+
 document.querySelector('.quick').addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
   if (b) { $('hours').value = b.dataset.h; $('dayErr').textContent = ''; }
 });
+
 $('saveBtn').addEventListener('click', async () => {
   const h = parse($('hours').value);
   if (!(h > 0 && h <= 24)) { $('dayErr').textContent = 'Введи часы от 0,5 до 24.'; return; }
@@ -216,30 +267,61 @@ $('saveBtn').addEventListener('click', async () => {
   closeSheet(); render();
   await store.set(monthKey(view), JSON.stringify(data));
 });
+
 $('delBtn').addEventListener('click', async () => {
   delete data[selected];
   closeSheet(); render();
   await store.set(monthKey(view), JSON.stringify(data));
 });
+
 $('rateBtn').addEventListener('click', () => {
   $('rate').value = cfg.rate ? String(cfg.rate).replace('.', ',') : '';
   $('cur').value = cfg.cur;
+  $('payday').value = cfg.payday || '';
   $('rateErr').textContent = '';
   openSheet('rate');
 });
+
 $('rateSave').addEventListener('click', async () => {
   const r = parse($('rate').value);
   if (!(r >= 0)) { $('rateErr').textContent = 'Введи ставку числом, например 500.'; return; }
-  cfg = { rate: r, cur: $('cur').value.trim() || '₽' };
+  const pdRaw = $('payday').value.trim();
+  const pd = pdRaw === '' ? 0 : parseInt(pdRaw, 10);
+  if (!(pd >= 0 && pd <= 31)) { $('rateErr').textContent = 'День зарплаты — число от 1 до 31.'; return; }
+  cfg = { rate: r, cur: $('cur').value.trim() || '₽', payday: pd };
   closeSheet(); render();
   await store.set('cfg', JSON.stringify(cfg));
 });
+
+$('advBtn').addEventListener('click', () => {
+  $('advTitle').textContent = 'Аванс за ' + MONTHS[view.getMonth()].toLowerCase();
+  $('adv').value = data.adv ? String(data.adv).replace('.', ',') : '';
+  $('advErr').textContent = '';
+  $('advDel').hidden = !data.adv;
+  openSheet('adv');
+});
+
+$('advSave').addEventListener('click', async () => {
+  const a = parse($('adv').value);
+  if (!(a >= 0)) { $('advErr').textContent = 'Введи сумму числом, например 10000.'; return; }
+  if (a === 0) delete data.adv; else data.adv = Math.round(a * 100) / 100;
+  closeSheet(); render();
+  await store.set(monthKey(view), JSON.stringify(data));
+});
+
+$('advDel').addEventListener('click', async () => {
+  delete data.adv;
+  closeSheet(); render();
+  await store.set(monthKey(view), JSON.stringify(data));
+});
+
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
 function shift(n) { view = new Date(view.getFullYear(), view.getMonth() + n, 1); buzz(); loadMonth(); }
 $('prev').addEventListener('click', () => shift(-1));
 $('next').addEventListener('click', () => shift(1));
-$('todayBtn').addEventListener('click', () => { view = new Date(now.getFullYear(), now.getMonth(), 1); buzz(); loadMonth(); });
+
 (async function init() {
   const raw = await store.get('cfg');
   try { if (raw) cfg = Object.assign(cfg, JSON.parse(raw)); } catch (e) {}
